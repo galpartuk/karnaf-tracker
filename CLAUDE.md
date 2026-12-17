@@ -1,14 +1,16 @@
 # הקרנף – מעקב האזנה
 
-A page that tracks which episodes of the podcast "הקרנף – עם יואב רבינוביץ׳" (בית הפודיום) the user has listened to.
+Tracks which episodes of the podcast "הקרנף – עם יואב רבינוביץ׳" (בית הפודיום) the user has listened to, with a built-in player.
 
-- Artifact slug: 13af27a5-fe20-4f60-84d9-f4391d30eb42 (https://claude.ai/artifact/3RyqYqWSvZocvDvvB8rEiD)
-- Files: index.html (page) + episodes.json (episode list, served beside the page).
-- RSS feed: https://feeds.megaphone.fm/POLTD2316968013
-- Listening progress: artifact db, doc `data/users/<id>/listened` = {nums:[episode numbers], at}. Capabilities: db, user, ui.
-- **Refresh episodes** (the user says "עדכן פרקים"): download the feed to the scratchpad, run
-  `python -I tools/yt_map.py <ytmap.json>`, `python -I tools/apple_map.py <apmap.json>`, then `python -I tools/build_episodes.py <feed.xml> episodes.json <ytmap.json> <apmap.json>` (it keeps Apple/YouTube links already in episodes.json), then publish_files with episodes.json only (patch mode).
-- The page can't play audio inline (CSP allows only data:/blob: media and no foreign iframes), so buttons open new tabs; YouTube falls back to a search only when no video is known.
-- The page also has a "חפש פרקים חדשים" button: it asks Claude (sample capability, web search) for episodes newer than the last one in the list and saves them to the shared db collection `newEpisodes` (docs `e<n>`: n, title, date, url, about). They have no MP3, only a link to the episode page. A full refresh from the feed replaces them (the feed wins on the same number).
-- Links to anything on megaphone.fm (mp3 or its HTML player) do NOT open from the artifact (tested 2026-12-17); YouTube, Apple Podcasts and Spotify do. "נגן" opens the Apple Podcasts episode page (`ap`, plays in the browser without sign-in), else the YouTube video. Apple's lookup API only returns the newest 200 episodes, so older ones play on YouTube.
-- YouTube: episodes.json `yt` comes from `python -I tools/yt_map.py <ytmap.json>` (yt-dlp over the show's playlist + channel uploads), passed as the 3rd arg to build_episodes.py. Episode 310 has no video.
+## Main version: standalone site (GitHub Pages)
+- Site: https://galpartuk.github.io/karnaf-tracker/ — repo galpartuk/karnaf-tracker, served from `docs/` on `main`.
+- Push over HTTPS (SSH push fails here): `git -c credential.helper= -c credential.helper='!gh auth git-credential' push`.
+- `docs/index.html` loads episodes live from the RSS feed (https://feeds.megaphone.fm/POLTD2316968013 — it sends CORS `*`), so new episodes appear by themselves. `docs/episodes.json` is only a fast first paint + YouTube links (`yt`).
+- Player: plain `<audio>` on the feed's MP3, remembers position per episode, auto-marks listened near the end, Media Session for the lock screen.
+- Sync: `docs/sync.js` — state `{v,l:{n:[0|1,ts]},p:{n:[sec,ts]}}` merged per episode by newest ts, stored in a private gist file `karnaf-tracker.json` (gist 8ca1ed3718537eb361f4700da79cec0f). Each device: the user pastes their own GitHub token (scope gist) once; it stays in that browser's localStorage. Never enter a token for the user.
+- Tests: `node --test tests/sync.test.js` (merge + gist client with a fake GitHub).
+- Refresh YouTube links: `python -I tools/yt_map.py <ytmap.json>` then `python -I tools/build_episodes.py <feed.xml> docs/episodes.json <ytmap.json>`, commit, push.
+
+## Old version: Claude artifact (superseded)
+- https://claude.ai/artifact/3RyqYqWSvZocvDvvB8rEiD (slug 13af27a5-fe20-4f60-84d9-f4391d30eb42), files `index.html` + `episodes.json` in the project root. Progress in artifact db `data/users/<id>/listened`.
+- Claude artifact pages cannot play audio/video inline (CSP blocks foreign media and iframes) and cannot link to megaphone.fm at all; that is why the site exists.
