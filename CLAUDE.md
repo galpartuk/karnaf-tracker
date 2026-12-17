@@ -11,6 +11,5 @@ Tracks which episodes of the podcast "הקרנף – עם יואב רבינוב�
 - Tests: `node --test tests/sync.test.js` (merge + gist client with a fake GitHub).
 - Refresh YouTube links: `python -I tools/yt_map.py <ytmap.json>` then `python -I tools/build_episodes.py <feed.xml> docs/episodes.json <ytmap.json>`, commit, push.
 
-## Old version: Claude artifact (superseded)
-- https://claude.ai/artifact/3RyqYqWSvZocvDvvB8rEiD (slug 13af27a5-fe20-4f60-84d9-f4391d30eb42), files `index.html` + `episodes.json` in the project root. Progress in artifact db `data/users/<id>/listened`.
-- Claude artifact pages cannot play audio/video inline (CSP blocks foreign media and iframes) and cannot link to megaphone.fm at all; that is why the site exists.
+## Old version: Claude artifact (deleted 2026-12-17)
+- Claude artifact pages cannot play audio/video inline (CSP blocks foreign media and iframes) and cannot link to megaphone.fm at all; that is why this project is a standalone site. Its files are in git history.
