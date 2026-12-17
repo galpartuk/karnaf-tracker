@@ -1,0 +1,1 @@
+{"test_command":"node --test tests/sync.test.js","test_timeout":120,"auto_commit":false}

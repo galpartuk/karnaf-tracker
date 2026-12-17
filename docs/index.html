@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>הקרנף – מעקב האזנה</title>
+<meta name="theme-color" content="#4b4e55">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16171a);--ink:light-dark(#17181b,#eeece8);--mute:light-dark(#5f6168,#a3a5ab);
+--rh:light-dark(#4b4e55,#2a2c31);--rhi:#f3f1ec;--acc:#ff5a2c;--accd:light-dark(#d6401a,#ff7a52);
+--line:light-dark(#e6e4df,#2e3036);--card:light-dark(#f6f5f2,#1f2024);--done:light-dark(#8a8c92,#6f7177)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--rh);color:var(--rhi);padding:calc(24px + env(safe-area-inset-top)) 16px 26px}
+.w{max-width:1000px;margin:0 auto}
+.top{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+svg.horn{width:96px;height:auto;flex:none}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;font-weight:800}
+.sub{margin:6px 0 0;opacity:.85}
+.prog{margin-top:20px}
+.big{font-size:clamp(34px,7vw,50px);font-weight:800;line-height:1}
+.big small{font-size:18px;font-weight:500;opacity:.85}
+.bar{height:14px;background:rgba(255,255,255,.16);border-radius:8px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;font-size:14px}
+.sync b{display:inline-block;width:9px;height:9px;border-radius:50%;background:#999;margin-inline-end:6px}
+.sync.on b{background:#4cd07d}.sync.off b{background:var(--acc)}
+header .btn{background:rgba(255,255,255,.14);color:var(--rhi)}
+.setup{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;margin-top:16px}
+.setup h2{margin:0 0 8px;font-size:20px}
+.setup ol{margin:0 0 12px;padding-inline-start:22px}
+.setup li{margin:4px 0}
+.setup input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px;direction:ltr}
+.setup .row{margin-top:10px}
+.err{color:var(--accd);font-weight:500}
+.next{background:var(--acc);color:#fff;padding:16px}
+.next .w{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.next p{margin:0;font-size:18px;font-weight:500}
+.next p span{display:block;font-size:14px;opacity:.9;font-weight:400}
+.next .btn{background:#fff;color:#c2340f}
+.next .btn.g{background:rgba(255,255,255,.2);color:#fff}
+main{padding:18px 16px 40px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.tools input[type=search]{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--card);font-size:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:0 14px;height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{border:0;border-radius:10px;height:44px;padding:0 16px;cursor:pointer;font-weight:500;background:var(--card);display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn.p{background:var(--acc);color:#fff}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;color:var(--mute);margin:6px 0 14px}
+.bulk input{width:90px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
+ul{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:44px 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.chk svg{width:22px;height:22px;opacity:0}
+li.done .chk{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+li.done .chk svg{opacity:1}
+.num{font-weight:800;font-size:22px;color:var(--accd);text-align:center}
+li.done .num,li.done h3{color:var(--done)}
+#list h3{margin:0;font-size:17px;font-weight:500;line-height:1.35}
+li.now h3{color:var(--accd)}
+.meta{font-size:13px;color:var(--mute)}
+.pbar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;max-width:260px}
+.pbar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+details{font-size:14px;color:var(--mute)}
+summary{cursor:pointer;width:max-content}
+.acts{display:flex;gap:6px}
+.acts .btn{padding:0 12px;font-size:14px}
+@media(max-width:600px){#list li{grid-template-columns:44px minmax(0,1fr)}.num{display:none}.acts{grid-column:2}}
+.more{display:block;margin:18px auto 0}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
+#player{position:fixed;inset-inline:0;bottom:0;background:var(--rh);color:var(--rhi);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25);z-index:5}
+#player .w{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+#player .ctl{display:flex;gap:6px;align-items:center;grid-row:span 2}
+#player button{border:0;background:rgba(255,255,255,.14);color:var(--rhi);border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:14px;font-weight:700;display:grid;place-items:center;padding:0}
+#player #pp{background:var(--acc);width:52px;height:52px}
+#player #pp svg{width:24px;height:24px}
+#player .ttl{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#player .tl{direction:ltr;display:flex;gap:10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+#seek{flex:1;accent-color:var(--acc);height:28px}
+#player #rate{width:auto;border-radius:10px;padding:0 10px}
+@media(max-width:600px){#player .w{grid-template-columns:minmax(0,1fr)}#player .ctl{grid-row:auto;justify-content:center;order:3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div class="top">
+    <svg class="horn" viewBox="0 0 120 70" aria-hidden="true"><path fill="#f3f1ec" d="M6 52c2-14 14-24 30-26l10-16 6 14c6-1 12 0 17 2l14-22 3 26c8 4 16 10 20 18l8 2-6 6c-4 6-14 9-24 9H24C12 65 5 61 6 52z"/><circle cx="84" cy="42" r="3" fill="#4b4e55"/><path fill="#ff5a2c" d="M83 4l-4 26-10-4z"/></svg>
+    <div><h1>הקרנף – מה כבר שמעתי</h1><p class="sub">עם יואב רבינוביץ׳ · בית הפודיום</p></div>
+  </div>
+  <div class="prog">
+    <div class="big" id="cnt">0 <small>פרקים נשמעו</small></div>
+    <div class="bar"><i id="barf"></i></div>
+    <div class="row"><span class="sync" id="sync"><b></b><span>הסנכרון לא מוגדר – נשמר רק במכשיר הזה</span></span><button class="btn" id="setupB">הגדרת סנכרון</button></div>
+  </div>
+  <section class="setup" id="setup" hidden>
+    <h2>סנכרון בין הטלפון למחשב</h2>
+    <p style="margin:0 0 8px">ההתקדמות נשמרת בקובץ פרטי בחשבון GitHub שלך. עושים את זה פעם אחת בכל מכשיר:</p>
+    <ol>
+      <li>פתח את <a href="https://github.com/settings/tokens/new?scopes=gist&description=%D7%94%D7%A7%D7%A8%D7%A0%D7%A3" target="_blank" rel="noopener">יצירת מפתח ב-GitHub</a> (ההרשאה "gist" כבר מסומנת).</li>
+      <li>בשדה Expiration בחר No expiration, ולחץ Generate token בתחתית.</li>
+      <li>העתק את המפתח (מתחיל ב-ghp_) והדבק כאן. בטלפון אפשר להדביק את אותו מפתח.</li>
+    </ol>
+    <label for="tok" class="meta">מפתח GitHub</label>
+    <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…">
+    <div class="row"><button class="btn p" id="tokSave">חבר</button><button class="btn" id="tokOff" hidden>נתק את המכשיר הזה</button><span id="tokMsg" role="status"></span></div>
+  </section>
+</div></header>
+<section class="next" id="next" hidden><div class="w"><p id="nextT"></p><div style="display:flex;gap:8px;flex-wrap:wrap" id="nextA"></div></div></section>
+<main class="w">
+  <div class="tools">
+    <input type="search" id="q" placeholder="חיפוש לפי שם או מספר פרק" aria-label="חיפוש">
+    <div class="seg" role="group" aria-label="סינון">
+      <button aria-pressed="false" data-f="all">הכל</button>
+      <button aria-pressed="true" data-f="un">לא שמעתי</button>
+      <button aria-pressed="false" data-f="done">שמעתי</button>
+    </div>
+    <button class="btn" id="sort">מהחדש לישן</button>
+  </div>
+  <div class="bulk"><label for="upto">סימון מהיר: שמעתי את כל הפרקים עד פרק</label><input id="upto" type="number" min="1" inputmode="numeric"><button class="btn" id="uptoB">סמן</button><button class="btn" id="undo" hidden>ביטול</button></div>
+  <ul id="list"><li class="empty" style="display:block">טוען פרקים…</li></ul>
+  <button class="btn more" id="more" hidden>עוד פרקים</button>
+</main>
+<footer class="w">הפרקים נטענים ישירות מהפיד של הפודיום, כך שפרק חדש מופיע כאן ברגע שהוא יוצא. הנגן זוכר איפה עצרת בכל פרק, ופרק שהגעת לסופו מסומן אוטומטית כנשמע.</footer>
+
+<div id="player" hidden><div class="w">
+  <div class="ctl">
+    <button id="back" aria-label="15 שניות אחורה">‎-15</button>
+    <button id="pp" aria-label="נגן"></button>
+    <button id="fwd" aria-label="30 שניות קדימה">‎+30</button>
+  </div>
+  <div class="ttl" id="pTitle"></div>
+  <div class="tl"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בפרק"><span id="tDur">0:00</span><button id="rate" aria-label="מהירות">1×</button></div>
+</div></div>
+<audio id="audio" preload="none"></audio>
+
+<script src="sync.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const okUrl=u=>typeof u==='string'&&u.startsWith('https://');
+const FEED='https://feeds.megaphone.fm/POLTD2316968013';
+const K={state:'karnaf-state',tok:'karnaf-token',cur:'karnaf-current',rate:'karnaf-rate',feed:'karnaf-feed'};
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const S=window.KarnafSync;
+const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
+const PAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+
+let eps=[],byN=new Map(),filter='un',asc=false,shown=60,prevL=null;
+let st=S.clean(JSON.parse(ls.get(K.state)||'null'));
+let cur=null; // episode number in the player
+
+const isDone=n=>st.l[n]?.[0]===1;
+const posOf=n=>st.p[n]?.[0]||0;
+const name=t=>{const m=String(t).match(/^\s*פרק\s*\d+\s*[-–:]\s*(.*?)(\s*\|[^|]*)?$/);return m?m[1]:t};
+const clock=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+const dur=s=>{const m=Math.round(s/60);return m>=60?Math.floor(m/60)+' ש׳ '+(m%60)+' דק׳':m+' דק׳'};
+const fdate=d=>{const [y,m,dd]=d.split('-');return +dd+'.'+(+m)+'.'+y};
+const ytUrl=e=>okUrl(e.yt)?e.yt:'https://www.youtube.com/results?search_query='+encodeURIComponent('הקרנף יואב רבינוביץ פרק '+e.n);
+
+/* ---------- state ---------- */
+function setL(n,on){st.l[n]=[on?1:0,Date.now()]}
+function changed(){ls.set(K.state,JSON.stringify(st));render();push()}
+function toggle(n){setL(n,!isDone(n));changed()}
+
+/* ---------- episodes ---------- */
+function setEpisodes(list){
+  const keep=new Map(eps.map(e=>[e.n,e]));
+  for(const e of list){const o=keep.get(e.n);keep.set(e.n,o?{...o,...e,yt:e.yt||o.yt}:e)}
+  eps=[...keep.values()].filter(e=>Number.isInteger(e.n));byN=new Map(eps.map(e=>[e.n,e]));render();
+}
+function parseFeed(xml){
+  const doc=new DOMParser().parseFromString(xml,'text/xml');const out=[];
+  for(const it of doc.querySelectorAll('item')){
+    const t=it.querySelector('title')?.textContent||'';const m=t.match(/פרק\s*(\d+)/);if(!m)continue;
+    const mp3=it.querySelector('enclosure')?.getAttribute('url');
+    const dt=new Date(it.querySelector('pubDate')?.textContent||'');
+    const d=isNaN(dt)?'':dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+    const len=+(it.getElementsByTagNameNS('*','duration')[0]?.textContent||0)||0;
+    const desc=(new DOMParser().parseFromString(it.querySelector('description')?.textContent||'','text/html').body.textContent||'').replace(/\s+/g,' ').trim().slice(0,260);
+    out.push({id:it.querySelector('guid')?.textContent,n:+m[1],t,d,len,mp3,s:desc});
+  }
+  return out;
+}
+async function loadEpisodes(){
+  try{const j=await (await fetch('episodes.json')).json();setEpisodes(j)}catch{}
+  try{
+    const r=await fetch(FEED,{cache:'no-cache'});if(!r.ok)throw 0;
+    setEpisodes(parseFeed(await r.text()));
+  }catch{if(!eps.length)$('list').innerHTML='<li class="empty" style="display:block">לא הצלחתי לטעון את רשימת הפרקים. בדוק את החיבור לאינטרנט.</li>'}
+}
+
+/* ---------- render ---------- */
+function header(){
+  const n=eps.filter(e=>isDone(e.n)).length;
+  $('cnt').innerHTML=`${n} <small>מתוך ${eps.length} פרקים נשמעו</small>`;
+  $('barf').style.width=eps.length?(n/eps.length*100)+'%':0;
+  const nx=[...eps].sort((a,b)=>a.n-b.n).find(e=>!isDone(e.n));
+  $('next').hidden=!nx;
+  if(nx){
+    const p=posOf(nx.n);
+    $('nextT').innerHTML=`<span>הבא בתור</span>פרק ${nx.n} · ${esc(name(nx.t))}`;
+    $('nextA').innerHTML=`<button class="btn" data-play="${nx.n}">${p>5?'▶ המשך מ-'+clock(p):'▶ נגן'}</button><button class="btn g" data-mark="${nx.n}">שמעתי ✓</button>`;
+  }
+}
+function visible(){
+  const q=$('q').value.trim();
+  let r=eps.filter(e=>filter==='all'||(filter==='done')===isDone(e.n));
+  if(q)r=/^\d+$/.test(q)?r.filter(e=>String(e.n).startsWith(q)):r.filter(e=>(e.t+' '+e.s).includes(q));
+  return r.sort((a,b)=>asc?a.n-b.n:b.n-a.n);
+}
+function row(e){
+  const p=posOf(e.n),pct=e.len&&p>5&&!isDone(e.n)?Math.min(100,p/e.len*100):0;
+  return `<li class="${isDone(e.n)?'done':''} ${cur===e.n?'now':''}" data-n="${e.n}">
+    <button class="chk" data-mark="${e.n}" aria-pressed="${isDone(e.n)}" aria-label="סמן את פרק ${e.n} כנשמע">${CHECK}</button>
+    <div class="num">${e.n}</div>
+    <div><h3>${esc(name(e.t))}</h3><div class="meta">פרק ${e.n}${e.d?' · '+fdate(e.d):''}${e.len?' · '+dur(e.len):''}${pct?' · נעצר ב-'+clock(p):''}</div>${pct?`<div class="pbar"><i style="width:${pct}%"></i></div>`:''}${e.s?`<details><summary>על הפרק</summary>${esc(e.s)}…</details>`:''}</div>
+    <div class="acts">${okUrl(e.mp3)?`<button class="btn p" data-play="${e.n}">${cur===e.n&&!audio.paused?'❚❚ מתנגן':'▶ נגן'}</button>`:''}<a class="btn" href="${esc(ytUrl(e))}" target="_blank" rel="noopener">יוטיוב</a></div></li>`;
+}
+function render(){
+  header();
+  const r=visible();
+  $('list').innerHTML=r.slice(0,shown).map(row).join('')||(eps.length?`<li class="empty" style="display:block">${filter==='un'&&!$('q').value?'שמעת הכל! כל הכבוד':'אין פרקים שמתאימים לחיפוש'}</li>`:$('list').innerHTML);
+  $('more').hidden=r.length<=shown;
+}
+
+/* ---------- player ---------- */
+const audio=$('audio');
+let lastSave=0;
+function savePos(force){
+  if(cur==null||!isFinite(audio.currentTime))return;
+  const t=audio.currentTime;
+  if(!force&&Math.abs(t-(posOf(cur)))<5)return;
+  st.p[cur]=[Math.round(t),Date.now()];ls.set(K.state,JSON.stringify(st));
+  if(force||Date.now()-lastSave>30000){lastSave=Date.now();push()}
+}
+function play(n,autostart=true){
+  const e=byN.get(n);if(!e||!okUrl(e.mp3))return;
+  if(cur===n&&audio.src){autostart&&(audio.paused?audio.play():audio.pause());return}
+  if(cur!=null)savePos(true);
+  cur=n;ls.set(K.cur,String(n));
+  audio.src=e.mp3;audio.playbackRate=+(ls.get(K.rate)||1);
+  const start=posOf(n)>5&&!isDone(n)?posOf(n):0;
+  audio.addEventListener('loadedmetadata',()=>{audio.currentTime=Math.min(start,audio.duration-3||start)},{once:true});
+  $('player').hidden=false;$('pTitle').textContent='פרק '+e.n+' · '+name(e.t);
+  $('tDur').textContent=clock(e.len);
+  if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'פרק '+e.n+' – '+name(e.t),artist:'הקרנף – יואב רבינוביץ׳',album:'בית הפודיום'});
+  if(autostart)audio.play().catch(()=>{});else audio.load();
+  render();
+}
+function ppIcon(){$('pp').innerHTML=audio.paused?PLAY:PAUSE;$('pp').setAttribute('aria-label',audio.paused?'נגן':'השהה')}
+audio.addEventListener('play',()=>{ppIcon();render()});
+audio.addEventListener('pause',()=>{ppIcon();savePos(true);render()});
+audio.addEventListener('timeupdate',()=>{
+  const d=audio.duration||byN.get(cur)?.len||0;
+  $('tCur').textContent=clock(audio.currentTime);if(d)$('tDur').textContent=clock(d);
+  if(!seeking&&d)$('seek').value=Math.round(audio.currentTime/d*1000);
+  savePos(false);
+  if(d&&audio.currentTime>d-60&&cur!=null&&!isDone(cur)){setL(cur,true);changed()}
+});
+audio.addEventListener('ended',()=>{if(cur!=null){st.p[cur]=[0,Date.now()];setL(cur,true);changed()}});
+let seeking=false;
+$('seek').addEventListener('input',()=>{seeking=true;const d=audio.duration||0;$('tCur').textContent=clock($('seek').value/1000*d)});
+$('seek').addEventListener('change',()=>{const d=audio.duration||0;if(d)audio.currentTime=$('seek').value/1000*d;seeking=false;savePos(true)});
+$('pp').addEventListener('click',()=>{if(!audio.src&&cur!=null)return play(cur);audio.paused?audio.play().catch(()=>{}):audio.pause()});
+$('back').addEventListener('click',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
+$('fwd').addEventListener('click',()=>{audio.currentTime=audio.currentTime+30});
+const RATES=[1,1.25,1.5,1.75,2];
+function showRate(){$('rate').textContent=audio.playbackRate+'×'}
+$('rate').addEventListener('click',()=>{const r=RATES[(RATES.indexOf(audio.playbackRate)+1)%RATES.length];audio.playbackRate=r;ls.set(K.rate,String(r));showRate()});
+audio.addEventListener('ratechange',showRate);
+if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('seekbackward',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
+  navigator.mediaSession.setActionHandler('seekforward',()=>{audio.currentTime+=30});
+}
+ppIcon();
+
+/* ---------- sync ---------- */
+let gh=null,pushing=null,again=false;
+function setSync(state,text){$('sync').className='sync '+state;$('sync').querySelector('span').textContent=text}
+async function pull(){
+  if(!gh)return;
+  try{
+    const remote=await gh.read();
+    const m=S.merge(st,remote);
+    const changedLocal=!S.same(m,st);st=m;ls.set(K.state,JSON.stringify(st));
+    if(changedLocal)render();
+    if(!remote||!S.same(m,remote))await gh.write(st);
+    setSync('on','מסונכרן בין המכשירים');
+  }catch(e){syncErr(e)}
+}
+function push(){
+  if(!gh)return;
+  if(pushing){again=true;return}
+  pushing=(async()=>{
+    try{const remote=await gh.read();st=S.merge(st,remote);ls.set(K.state,JSON.stringify(st));await gh.write(st);setSync('on','מסונכרן בין המכשירים')}
+    catch(e){syncErr(e)}
+    pushing=null;if(again){again=false;push()}
+  })();
+}
+function syncErr(e){
+  if(e?.code==='auth'){setSync('off','המפתח של GitHub לא תקין או פג – צריך לחבר מחדש');$('setup').hidden=false}
+  else setSync('off','אין חיבור לסנכרון כרגע – נשמר במכשיר וישלח כשיחזור החיבור');
+}
+function connect(token){
+  gh=S.gist(token);$('tokOff').hidden=false;$('setupB').textContent='סנכרון';
+  setSync('','מתחבר…');return pull();
+}
+$('setupB').addEventListener('click',()=>{$('setup').hidden=!$('setup').hidden});
+$('tokSave').addEventListener('click',async()=>{
+  const t=$('tok').value.trim();if(!t){$('tokMsg').textContent='הדבק קודם את המפתח';return}
+  $('tokMsg').textContent='בודק…';
+  try{const g=S.gist(t);await g.find();ls.set(K.tok,t);$('tok').value='';await connect(t);$('tokMsg').textContent='מחובר!';setTimeout(()=>{$('setup').hidden=true},1200)}
+  catch(e){$('tokMsg').innerHTML='<span class="err">'+(e?.code==='auth'?'המפתח לא תקין. ודא שהעתקת את כולו ושסימנת את ההרשאה gist.':'לא הצלחתי להתחבר ל-GitHub. נסה שוב.')+'</span>'}
+});
+$('tokOff').addEventListener('click',()=>{ls.del(K.tok);gh=null;$('tokOff').hidden=true;$('setupB').textContent='הגדרת סנכרון';setSync('','הסנכרון לא מוגדר – נשמר רק במכשיר הזה');$('tokMsg').textContent='המכשיר נותק. ההתקדמות נשארת שמורה ב-GitHub.'});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){savePos(true)}else pull()});
+addEventListener('pagehide',()=>savePos(true));
+
+/* ---------- controls ---------- */
+document.addEventListener('click',ev=>{
+  const m=ev.target.closest('[data-mark]');if(m){toggle(+m.dataset.mark);return}
+  const p=ev.target.closest('[data-play]');if(p){play(+p.dataset.play);return}
+  const f=ev.target.closest('[data-f]');if(f){filter=f.dataset.f;shown=60;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b===f));render()}
+});
+$('q').addEventListener('input',()=>{shown=60;render()});
+$('sort').addEventListener('click',()=>{asc=!asc;$('sort').textContent=asc?'מהישן לחדש':'מהחדש לישן';render()});
+$('more').addEventListener('click',()=>{shown+=60;render()});
+$('uptoB').addEventListener('click',()=>{
+  const n=parseInt($('upto').value,10);if(!n)return;
+  prevL=JSON.stringify(st.l);eps.forEach(e=>{if(e.n<=n&&!isDone(e.n))setL(e.n,true)});
+  $('undo').hidden=false;changed();
+});
+$('undo').addEventListener('click',()=>{if(prevL){const old=JSON.parse(prevL),now=Date.now();for(const n of Object.keys(st.l))if(!old[n]||old[n][0]!==st.l[n][0])st.l[n]=[old[n]?old[n][0]:0,now];prevL=null}$('undo').hidden=true;changed()});
+
+/* ---------- start ---------- */
+loadEpisodes().then(()=>{const c=+ls.get(K.cur);if(c&&byN.has(c)&&!isDone(c))play(c,false)});
+const tok=ls.get(K.tok);if(tok)connect(tok);
+render();
+}
+</script>
+</body>
+</html>

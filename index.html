@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הקרנף – מעקב האזנה</title>
+<meta name="claude:search" content="מעקב פרקים אישי לפודקאסט יומי: רשימת כל הפרקים עם סימון מה כבר נשמע, חיפוש, סינון וסימון מהיר עד פרק מסוים. כל פרק נפתח לניגון ישיר של קובץ השמע או ביוטיוב, וכפתור מחפש ברשת פרקים חדשים שיצאו. ההתקדמות נשמרת בחשבון ומסתנכרנת בין הטלפון למחשב. דומה לרשימת צפייה או צ'קליסט של פרקים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16171a);--ink:light-dark(#17181b,#eeece8);--mute:light-dark(#5f6168,#a3a5ab);
+--rh:light-dark(#4b4e55,#2a2c31);--rhi:#f3f1ec;--acc:#ff5a2c;--accd:light-dark(#d6401a,#ff7a52);
+--line:light-dark(#e6e4df,#2e3036);--card:light-dark(#f6f5f2,#1f2024);--done:light-dark(#8a8c92,#6f7177)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--rh);color:var(--rhi);padding:28px 16px 30px}
+.w{max-width:1000px;margin:0 auto}
+.top{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+svg.horn{width:110px;height:auto;flex:none}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800}
+.sub{margin:6px 0 0;opacity:.85}
+.prog{margin-top:22px}
+.big{font-size:clamp(34px,7vw,52px);font-weight:800;line-height:1}
+.big small{font-size:18px;font-weight:500;opacity:.85}
+.bar{height:14px;background:rgba(255,255,255,.16);border-radius:8px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.sync{font-size:14px;margin-top:10px;opacity:.9}
+.sync b{display:inline-block;width:9px;height:9px;border-radius:50%;background:#999;margin-inline-end:6px}
+.sync.on b{background:#4cd07d}.sync.off b{background:var(--acc)}
+.upd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;font-size:14px}
+.upd .btn{background:rgba(255,255,255,.14);color:var(--rhi)}
+.upd .btn:disabled{opacity:.6;cursor:wait}
+.upd a{color:var(--rhi)}
+.tag{font-size:12px;background:var(--card);border-radius:6px;padding:1px 6px;margin-inline-start:6px}
+.next{background:var(--acc);color:#fff;padding:18px 16px}
+.next .w{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.next p{margin:0;font-size:18px;font-weight:500}
+.next p span{display:block;font-size:14px;opacity:.9;font-weight:400}
+main{padding:18px 16px 60px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.tools input[type=search]{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--card);font-size:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:0 14px;height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{border:0;border-radius:10px;height:44px;padding:0 16px;cursor:pointer;font-weight:500;background:var(--card);display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn.p{background:var(--acc);color:#fff}
+.next .btn{background:#fff;color:#c2340f}
+.next .btn.g{background:rgba(255,255,255,.2);color:#fff}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;color:var(--mute);margin:6px 0 14px}
+.bulk input{width:90px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+li .chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+li .chk svg{width:22px;height:22px;opacity:0}
+li.done .chk{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+li.done .chk svg{opacity:1}
+li .num{font-weight:800;font-size:22px;color:var(--accd);text-align:center}
+li.done .num{color:var(--done)}
+li h3{margin:0;font-size:17px;font-weight:500;line-height:1.35}
+li.done h3{color:var(--done)}
+li .meta{font-size:13px;color:var(--mute)}
+li details{font-size:14px;color:var(--mute)}
+li summary{cursor:pointer;width:max-content}
+li .acts{display:flex;gap:6px}
+li .acts .btn{height:44px;padding:0 12px;font-size:14px}
+@media(max-width:600px){li{grid-template-columns:44px minmax(0,1fr)}li .num{display:none}li .acts{grid-column:2}}
+.more{display:block;margin:18px auto 0}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div class="top">
+    <svg class="horn" viewBox="0 0 120 70" aria-hidden="true"><path fill="#f3f1ec" d="M6 52c2-14 14-24 30-26l10-16 6 14c6-1 12 0 17 2l14-22 3 26c8 4 16 10 20 18l8 2-6 6c-4 6-14 9-24 9H24C12 65 5 61 6 52z"/><circle cx="84" cy="42" r="3" fill="#4b4e55"/><path fill="#ff5a2c" d="M83 4l-4 26-10-4z"/></svg>
+    <div><h1>הקרנף – מה כבר שמעתי</h1><p class="sub">עם יואב רבינוביץ׳ · בית הפודיום</p></div>
+  </div>
+  <div class="prog">
+    <div class="big" id="cnt">0 <small>מתוך 0 פרקים</small></div>
+    <div class="bar"><i id="barf"></i></div>
+    <div class="sync" id="sync"><b></b><span>מתחבר לסנכרון…</span></div>
+    <div class="upd" id="upd" hidden><button class="btn" id="updB">חפש פרקים חדשים</button><span id="updS" role="status"></span></div>
+  </div>
+</div></header>
+<section class="next" id="next" hidden><div class="w"><p id="nextT"></p><div style="display:flex;gap:8px;flex-wrap:wrap" id="nextA"></div></div></section>
+<main class="w">
+  <div class="tools">
+    <input type="search" id="q" placeholder="חיפוש לפי שם או מספר פרק" aria-label="חיפוש">
+    <div class="seg" role="group" aria-label="סינון">
+      <button id="f-all" aria-pressed="false" data-f="all">הכל</button>
+      <button id="f-un" aria-pressed="true" data-f="un">לא שמעתי</button>
+      <button id="f-done" aria-pressed="false" data-f="done">שמעתי</button>
+    </div>
+    <button class="btn" id="sort">מהחדש לישן</button>
+  </div>
+  <div class="bulk"><label for="upto">סימון מהיר: שמעתי את כל הפרקים עד פרק</label><input id="upto" type="number" min="1" inputmode="numeric"><button class="btn" id="uptoB">סמן</button><button class="btn" id="undo" hidden>ביטול</button></div>
+  <ul id="list"></ul>
+  <button class="btn more" id="more" hidden>עוד פרקים</button>
+</main>
+<footer class="w">"נגן" פותח את הפרק ב-Apple Podcasts (מתנגן בדפדפן, בלי התחברות). בפרקים הוותיקים, שאין להם קישור ל-Apple, הוא פותח את הסרטון ביוטיוב. פרקים שנמצאו בכפתור "חפש פרקים חדשים" נפתחים בעמוד שבו Claude מצא אותם (למשל Apple Podcasts או Spotify). "יוטיוב" פותח את הסרטון של הפרק בערוץ של בית הפודיום. ההתקדמות נשמרת בחשבון Claude שלך ומופיעה בכל מכשיר שבו תפתח את הדף.</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const okUrl=u=>typeof u==='string'&&u.startsWith('https://');
+const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let base=[],extra=[],eps=[],done=new Set(),filter='un',asc=false,shown=60,prevDone=null;
+let db=null,ref=null,ready=false;
+const LS='karnaf-listened';
+try{done=new Set(JSON.parse(localStorage.getItem(LS)||'[]'))}catch(e){}
+
+const name=t=>{const m=String(t).match(/^\s*פרק\s*\d+\s*[-–]\s*(.*?)(\s*\|[^|]*)?$/);return m?m[1]:t};
+const dur=s=>{if(!s)return'';const m=Math.round(s/60);return m>=60?Math.floor(m/60)+' ש׳ '+(m%60)+' דק׳':m+' דק׳'};
+const fdate=d=>{const [y,m,dd]=d.split('-');return +dd+'.'+(+m)+'.'+y};
+const ytUrl=e=>okUrl(e.yt)?e.yt:'https://www.youtube.com/results?search_query='+encodeURIComponent('הקרנף יואב רבינוביץ פרק '+e.n);
+const play=e=>okUrl(e.ap)?e.ap:okUrl(e.yt)?e.yt:null;
+const acts=e=>(play(e)?`<a class="btn p" href="${esc(play(e))}" target="_blank" rel="noopener">▶ נגן</a>`:okUrl(e.link)?`<a class="btn p" href="${esc(e.link)}" target="_blank" rel="noopener">▶ האזנה</a>`:'')+(play(e)===e.yt?'':`<a class="btn" href="${esc(ytUrl(e))}" target="_blank" rel="noopener">יוטיוב</a>`);
+
+function setSync(state,text){const s=$('sync');s.className='sync '+state;s.querySelector('span').textContent=text}
+
+function header(){
+  const n=eps.filter(e=>done.has(e.n)).length;
+  $('cnt').innerHTML=`${n} <small>מתוך ${eps.length} פרקים נשמעו</small>`;
+  $('barf').style.width=eps.length?(n/eps.length*100)+'%':0;
+  const nx=[...eps].sort((a,b)=>a.n-b.n).find(e=>!done.has(e.n));
+  $('next').hidden=!nx;
+  if(nx){
+    $('nextT').innerHTML=`<span>הבא בתור</span>פרק ${nx.n} · ${esc(name(nx.t))}`;
+    $('nextA').innerHTML=acts(nx).replace('btn p','btn')+`<button class="btn g" data-mark="${nx.n}">שמעתי ✓</button>`;
+  }
+}
+function visible(){
+  const q=$('q').value.trim();
+  let r=eps.filter(e=>filter==='all'||(filter==='done')===done.has(e.n));
+  if(q){r=/^\d+$/.test(q)?r.filter(e=>String(e.n).startsWith(q)):r.filter(e=>(e.t+' '+e.s).includes(q))}
+  return r.sort((a,b)=>asc?a.n-b.n:b.n-a.n);
+}
+function render(){
+  header();
+  const r=visible();
+  $('list').innerHTML=r.slice(0,shown).map(e=>`<li class="${done.has(e.n)?'done':''}" data-n="${e.n}">
+    <button class="chk" data-mark="${e.n}" aria-pressed="${done.has(e.n)}" aria-label="סמן את פרק ${e.n} כנשמע">${CHECK}</button>
+    <div class="num">${e.n}</div>
+    <div><h3>${esc(name(e.t))}</h3><div class="meta">פרק ${e.n} · ${fdate(e.d)}${e.len?' · '+dur(e.len):''}${e.x?'<span class="tag">נמצא בחיפוש</span>':''}</div>${e.s?`<details><summary>על הפרק</summary>${esc(e.s)}…</details>`:''}</div>
+    <div class="acts">${acts(e)}</div></li>`).join('')||`<li class="empty" style="display:block">${filter==='un'&&!$('q').value?'שמעת הכל! כל הכבוד 🦏':'אין פרקים שמתאימים לחיפוש'}</li>`;
+  $('more').hidden=r.length<=shown;
+}
+
+let saving=Promise.resolve();
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify([...done]))}catch(e){}
+  if(!ref||!ready)return;
+  const nums=[...done].sort((a,b)=>a-b);
+  saving=saving.then(()=>ref.set({nums,at:Date.now()})).then(()=>setSync('on','מסונכרן בין המכשירים')).catch(()=>setSync('off','השמירה בענן נכשלה – נשמר רק במכשיר הזה'));
+}
+function toggle(n){done.has(n)?done.delete(n):done.add(n);render();save()}
+
+document.addEventListener('click',ev=>{
+  const m=ev.target.closest('[data-mark]');if(m){toggle(+m.dataset.mark);return}
+  const f=ev.target.closest('[data-f]');if(f){filter=f.dataset.f;shown=60;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b===f));render()}
+});
+$('q').addEventListener('input',()=>{shown=60;render()});
+$('sort').addEventListener('click',()=>{asc=!asc;$('sort').textContent=asc?'מהישן לחדש':'מהחדש לישן';render()});
+$('more').addEventListener('click',()=>{shown+=60;render()});
+$('uptoB').addEventListener('click',()=>{
+  const n=parseInt($('upto').value,10);if(!n)return;
+  prevDone=new Set(done);eps.forEach(e=>{if(e.n<=n)done.add(e.n)});
+  $('undo').hidden=false;render();save();
+});
+$('undo').addEventListener('click',()=>{if(prevDone){done=prevDone;prevDone=null}$('undo').hidden=true;render();save()});
+
+function merge(){const have=new Set(base.map(e=>e.n));eps=base.concat(extra.filter(e=>!have.has(e.n)));render()}
+fetch('episodes.json').then(r=>r.json()).then(j=>{base=j;merge()}).catch(()=>{$('list').innerHTML='<li class="empty" style="display:block">לא הצלחתי לטעון את רשימת הפרקים</li>'});
+render();
+
+(async()=>{
+  const t=setTimeout(()=>{if(!ready)setSync('off','הסנכרון לא זמין כרגע – נשמר רק במכשיר הזה')},10000);
+  try{
+    db=await window.claude?.use?.('db');const user=await window.claude?.use?.('user');
+    if(!db||!user){clearTimeout(t);setSync('off','התחבר ל-Claude כדי לסנכרן בין מכשירים – כרגע נשמר רק במכשיר הזה');return}
+    const id=await user.id();
+    ref=db.doc('data/users/'+id+'/listened');
+    ref.onSnapshot(s=>{
+      if(s.metadata?.fromCache&&!s.exists)return;
+      clearTimeout(t);
+      const first=!ready;ready=true;
+      const remote=s.exists?(s.data().nums||[]):[];
+      if(first){
+        if(s.exists){done=new Set(remote);render();setSync('on','מסונכרן בין המכשירים')}
+        else if(!s.metadata?.fromCache){render();save()}
+      }else{done=new Set(remote);render();setSync('on','מסונכרן בין המכשירים')}
+      try{localStorage.setItem(LS,JSON.stringify([...done]))}catch(e){}
+    },()=>{clearTimeout(t);setSync('off','הסנכרון לא זמין כרגע – נשמר רק במכשיר הזה')});
+  }catch(e){clearTimeout(t);setSync('off','הסנכרון לא זמין כרגע – נשמר רק במכשיר הזה')}
+})();
+const maxN=()=>eps.reduce((m,e)=>Math.max(m,e.n),0);
+const toExtra=d=>{const v=d.data();return{id:'x'+v.n,n:v.n,t:'פרק '+v.n+' - '+v.title,d:v.date,len:0,mp3:null,link:v.url,yt:/youtu\.?be/.test(v.url||'')?v.url:null,s:v.about||'',x:1}};
+(async()=>{
+  const sample=await window.claude?.use?.('sample');
+  const dbx=await window.claude?.use?.('db');
+  if(!sample)return;
+  if(dbx){dbx.collection('newEpisodes').onSnapshot(q=>{extra=q.docs.map(toExtra).filter(e=>Number.isInteger(e.n)&&/^\d{4}-\d\d-\d\d$/.test(e.d||''));merge()},()=>{})}
+  $('upd').hidden=false;
+  $('updB').addEventListener('click',async()=>{
+    const b=$('updB'),st=$('updS');
+    const last=[...eps].sort((a,b)=>b.n-a.n)[0];if(!last)return;
+    b.disabled=true;st.textContent='מחפש ברשת פרקים אחרי פרק '+last.n+'… (זה לוקח כחצי דקה)';
+    try{
+      const lim=await sample.limits?.();
+      const prompt=`The Hebrew daily podcast "הקרנף - עם יואב רבינוביץ׳" from the network "בית הפודיום" publishes numbered episodes titled like "פרק 522 - <name> | הקרנף".
+The newest episode I already have is number ${last.n}, titled "${name(last.t)}", published ${last.d}. Today is ${new Date().toLocaleDateString('en-CA')}.
+Search the web (Apple Podcasts, Spotify, podcast directories, YouTube, the network's site) for episodes with a number GREATER than ${last.n}.
+Return JSON only: {"episodes":[{"n":<episode number>,"title":"<Hebrew episode name without the number and without | הקרנף>","date":"YYYY-MM-DD","url":"<https link to that episode's own page where it can be played>","about":"<one short Hebrew sentence or empty>"}]}.
+Only include episodes you actually found in search results with their number. If you found none, return {"episodes":[]}.`;
+      const res=await sample.json(prompt,{webSearch:!!lim?.webSearch,modelTier:'default'});
+      const today=new Date().toLocaleDateString('en-CA');
+      const found=(res?.episodes||[]).filter(e=>Number.isInteger(e.n)&&e.n>last.n&&e.n<=last.n+40&&typeof e.title==='string'&&e.title.trim()&&/^\d{4}-\d\d-\d\d$/.test(e.date||'')&&e.date<=today&&!eps.some(x=>x.n===e.n));
+      if(!found.length){st.textContent='לא נמצאו פרקים חדשים אחרי פרק '+last.n+'. נסה שוב מחר.';return}
+      for(const e of found){
+        const v={n:e.n,title:e.title.trim().slice(0,200),date:e.date,url:okUrl(e.url)?e.url:null,about:typeof e.about==='string'?e.about.slice(0,300):''};
+        if(dbx){await dbx.doc('newEpisodes/e'+e.n).set(v)}else{extra.push(toExtra({data:()=>v}))}
+      }
+      if(!dbx)merge();
+      st.textContent='נוספו '+found.length+' פרקים חדשים: '+found.map(e=>e.n).sort((a,b)=>a-b).join(', ');
+    }catch(err){
+      st.textContent=err?.code==='rate_limited'?'הגעת למגבלת השימוש ב-Claude. נסה שוב מאוחר יותר.':err?.code==='not_granted'?'צריך לאשר ל-Claude לחפש בשבילך כדי שזה יעבוד.':'החיפוש נכשל. נסה שוב.';
+    }finally{b.disabled=false}
+  });
+})();
+}
+</script>
+</body>
+</html>
