@@ -263,24 +263,29 @@ function play(n,autostart=true){
   $('player').hidden=false;$('pTitle').textContent='פרק '+e.n+' · '+name(e.t);
   $('tDur').textContent=clock(e.len);
   if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'פרק '+e.n+' – '+name(e.t),artist:'הקרנף – יואב רבינוביץ׳',album:'בית הפודיום'});
-  if(autostart)audio.play().catch(()=>{});else audio.load();
+  if(autostart)audio.play().catch(()=>{ppIcon()});else audio.load();
   render();
 }
 function ppIcon(){$('pp').innerHTML=audio.paused?PLAY:PAUSE;$('pp').setAttribute('aria-label',audio.paused?'נגן':'השהה')}
-audio.addEventListener('play',()=>{ppIcon();render()});
-audio.addEventListener('pause',()=>{ppIcon();savePos(true);render()});
+const msState=s=>{if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=s}catch{}};
+audio.addEventListener('play',()=>{ppIcon();msState('playing');render()});
+audio.addEventListener('pause',()=>{ppIcon();msState('paused');savePos(true);render()});
 audio.addEventListener('timeupdate',()=>{
   const d=audio.duration||byN.get(cur)?.len||0;
   $('tCur').textContent=clock(audio.currentTime);if(d)$('tDur').textContent=clock(d);
   if(!seeking&&d)$('seek').value=Math.round(audio.currentTime/d*1000);
   savePos(false);
   if(d&&audio.currentTime>d-60&&cur!=null&&!isDone(cur)){setL(cur,true);changed()}
+  if(auto&&!audio.paused&&window.KarnafQueue.nearEnd(audio.currentTime,audio.duration))advance();
 });
-audio.addEventListener('ended',()=>{
+// Finish the current episode and, with continuous play on, go straight to the next one.
+function advance(){
   if(cur==null)return;
+  const n=auto?nextUp():null;
   st.p[cur]=[0,Date.now()];setL(cur,true);changed();
-  if(auto){const n=nextUp();if(n!=null)play(n)}
-});
+  if(n!=null)play(n);
+}
+audio.addEventListener('ended',advance);
 const nextUp=()=>cur==null?null:window.KarnafQueue.nextUp(eps,cur,asc,isDone);
 function showAuto(){
   const dir=asc?'מהישן לחדש':'מהחדש לישן';
@@ -303,6 +308,8 @@ if('mediaSession' in navigator){
   navigator.mediaSession.setActionHandler('seekbackward',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
   navigator.mediaSession.setActionHandler('seekforward',()=>{audio.currentTime+=30});
   try{navigator.mediaSession.setActionHandler('nexttrack',()=>{const n=nextUp();if(n!=null)play(n)})}catch{}
+  navigator.mediaSession.setActionHandler('play',()=>{audio.play().catch(()=>{})});
+  navigator.mediaSession.setActionHandler('pause',()=>audio.pause());
 }
 ppIcon();showAuto();
 

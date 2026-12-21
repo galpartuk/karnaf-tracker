@@ -37,3 +37,11 @@ test('works whatever order the list arrives in', () => {
   assert.strictEqual(Q.nextUp(shuffled, 2, true, none), 3);
   assert.strictEqual(Q.nextUp(shuffled, 2, false, none), 1);
 });
+
+test('switches to the next episode just before the end, while still playing', () => {
+  assert.strictEqual(Q.nearEnd(1799, 1800), true);
+  assert.strictEqual(Q.nearEnd(1800, 1800), true);
+  assert.strictEqual(Q.nearEnd(1790, 1800), false);
+  assert.strictEqual(Q.nearEnd(0, NaN), false);
+  assert.strictEqual(Q.nearEnd(0, 0), false);
+});

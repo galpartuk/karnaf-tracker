@@ -12,7 +12,13 @@
     }
     return best;
   }
-  const api = { nextUp };
+  // Android stops the page's media session the moment an episode ends, and a hidden page may then
+  // not be allowed to start a new one. So continuous play switches ~1.5s before the end instead.
+  const LEAD = 1.5;
+  function nearEnd(t, d) {
+    return Number.isFinite(d) && d > LEAD * 2 && t >= d - LEAD;
+  }
+  const api = { nextUp, nearEnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KarnafQueue = api;
 })(typeof window !== 'undefined' ? window : globalThis);
