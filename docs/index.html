@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4b4e55">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +88,10 @@ footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
 #player .ttl{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #player .tl{direction:ltr;display:flex;gap:10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
 #seek{flex:1;accent-color:var(--acc);height:28px}
-#player #rate{width:auto;border-radius:10px;padding:0 10px}
+#player #rate,#player #autoP{width:auto;border-radius:10px;padding:0 10px}
+#player #autoP[aria-pressed=true]{background:var(--acc)}
+.btn.tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#installB{background:#fff;color:var(--rh)}
 @media(max-width:600px){#player .w{grid-template-columns:minmax(0,1fr)}#player .ctl{grid-row:auto;justify-content:center;order:3}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -102,7 +105,7 @@ footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
   <div class="prog">
     <div class="big" id="cnt">0 <small>פרקים נשמעו</small></div>
     <div class="bar"><i id="barf"></i></div>
-    <div class="row"><span class="sync" id="sync"><b></b><span>הסנכרון לא מוגדר – נשמר רק במכשיר הזה</span></span><button class="btn" id="setupB">הגדרת סנכרון</button></div>
+    <div class="row"><span class="sync" id="sync"><b></b><span>הסנכרון לא מוגדר – נשמר רק במכשיר הזה</span></span><button class="btn" id="setupB">הגדרת סנכרון</button><button class="btn" id="installB" hidden>הוספה למסך הבית</button></div>
   </div>
   <section class="setup" id="setup" hidden>
     <h2>סנכרון בין הטלפון למחשב</h2>
@@ -127,6 +130,7 @@ footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
       <button aria-pressed="false" data-f="done">שמעתי</button>
     </div>
     <button class="btn" id="sort">מהחדש לישן</button>
+    <button class="btn tog" id="auto" aria-pressed="false">⟳ ניגון ברצף</button>
   </div>
   <div class="bulk"><label for="upto">סימון מהיר: שמעתי את כל הפרקים עד פרק</label><input id="upto" type="number" min="1" inputmode="numeric"><button class="btn" id="uptoB">סמן</button><button class="btn" id="undo" hidden>ביטול</button></div>
   <ul id="list"><li class="empty" style="display:block">טוען פרקים…</li></ul>
@@ -141,25 +145,26 @@ footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
     <button id="fwd" aria-label="30 שניות קדימה">‎+30</button>
   </div>
   <div class="ttl" id="pTitle"></div>
-  <div class="tl"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בפרק"><span id="tDur">0:00</span><button id="rate" aria-label="מהירות">1×</button></div>
+  <div class="tl"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בפרק"><span id="tDur">0:00</span><button id="rate" aria-label="מהירות">1×</button><button id="autoP" aria-pressed="false" aria-label="ניגון ברצף">⟳ ברצף</button></div>
 </div></div>
 <audio id="audio" preload="none"></audio>
 
 <script src="sync.js"></script>
+<script src="queue.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const okUrl=u=>typeof u==='string'&&u.startsWith('https://');
 const FEED='https://feeds.megaphone.fm/POLTD2316968013';
-const K={state:'karnaf-state',tok:'karnaf-token',cur:'karnaf-current',rate:'karnaf-rate',feed:'karnaf-feed'};
+const K={state:'karnaf-state',tok:'karnaf-token',cur:'karnaf-current',rate:'karnaf-rate',feed:'karnaf-feed',asc:'karnaf-asc',auto:'karnaf-auto'};
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const S=window.KarnafSync;
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
 const PAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
 
-let eps=[],byN=new Map(),filter='un',asc=false,shown=60,prevL=null;
+let eps=[],byN=new Map(),filter='un',asc=ls.get(K.asc)==='1',auto=ls.get(K.auto)==='1',shown=60,prevL=null;
 let st=S.clean(JSON.parse(ls.get(K.state)||'null'));
 let cur=null; // episode number in the player
 
@@ -271,7 +276,19 @@ audio.addEventListener('timeupdate',()=>{
   savePos(false);
   if(d&&audio.currentTime>d-60&&cur!=null&&!isDone(cur)){setL(cur,true);changed()}
 });
-audio.addEventListener('ended',()=>{if(cur!=null){st.p[cur]=[0,Date.now()];setL(cur,true);changed()}});
+audio.addEventListener('ended',()=>{
+  if(cur==null)return;
+  st.p[cur]=[0,Date.now()];setL(cur,true);changed();
+  if(auto){const n=nextUp();if(n!=null)play(n)}
+});
+const nextUp=()=>cur==null?null:window.KarnafQueue.nextUp(eps,cur,asc,isDone);
+function showAuto(){
+  const dir=asc?'מהישן לחדש':'מהחדש לישן';
+  for(const b of [$('auto'),$('autoP')]){b.setAttribute('aria-pressed',auto);b.title=auto?'ניגון ברצף פועל ('+dir+'): בסוף פרק יתחיל הבא בתור':'ניגון ברצף כבוי: הנגן עוצר בסוף הפרק'}
+}
+function setAuto(on){auto=on;ls.set(K.auto,on?'1':'0');showAuto()}
+$('auto').addEventListener('click',()=>setAuto(!auto));
+$('autoP').addEventListener('click',()=>setAuto(!auto));
 let seeking=false;
 $('seek').addEventListener('input',()=>{seeking=true;const d=audio.duration||0;$('tCur').textContent=clock($('seek').value/1000*d)});
 $('seek').addEventListener('change',()=>{const d=audio.duration||0;if(d)audio.currentTime=$('seek').value/1000*d;seeking=false;savePos(true)});
@@ -285,8 +302,9 @@ audio.addEventListener('ratechange',showRate);
 if('mediaSession' in navigator){
   navigator.mediaSession.setActionHandler('seekbackward',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
   navigator.mediaSession.setActionHandler('seekforward',()=>{audio.currentTime+=30});
+  try{navigator.mediaSession.setActionHandler('nexttrack',()=>{const n=nextUp();if(n!=null)play(n)})}catch{}
 }
-ppIcon();
+ppIcon();showAuto();
 
 /* ---------- sync ---------- */
 let gh=null,pushing=null,again=false;
@@ -337,7 +355,9 @@ document.addEventListener('click',ev=>{
   const f=ev.target.closest('[data-f]');if(f){filter=f.dataset.f;shown=60;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b===f));render()}
 });
 $('q').addEventListener('input',()=>{shown=60;render()});
-$('sort').addEventListener('click',()=>{asc=!asc;$('sort').textContent=asc?'מהישן לחדש':'מהחדש לישן';render()});
+function showSort(){$('sort').textContent=asc?'מהישן לחדש':'מהחדש לישן'}
+$('sort').addEventListener('click',()=>{asc=!asc;ls.set(K.asc,asc?'1':'0');showSort();showAuto();render()});
+showSort();
 $('more').addEventListener('click',()=>{shown+=60;render()});
 $('uptoB').addEventListener('click',()=>{
   const n=parseInt($('upto').value,10);if(!n)return;
@@ -345,6 +365,12 @@ $('uptoB').addEventListener('click',()=>{
   $('undo').hidden=false;changed();
 });
 $('undo').addEventListener('click',()=>{if(prevL){const old=JSON.parse(prevL),now=Date.now();for(const n of Object.keys(st.l))if(!old[n]||old[n][0]!==st.l[n][0])st.l[n]=[old[n]?old[n][0]:0,now];prevL=null}$('undo').hidden=true;changed()});
+
+/* ---------- home screen ---------- */
+let installEv=null;
+addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installEv=ev;$('installB').hidden=false});
+$('installB').addEventListener('click',async()=>{if(!installEv)return;installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;$('installB').hidden=true});
+addEventListener('appinstalled',()=>{$('installB').hidden=true});
 
 /* ---------- start ---------- */
 loadEpisodes().then(()=>{const c=+ls.get(K.cur);if(c&&byN.has(c)&&!isDone(c))play(c,false)});
