@@ -88,6 +88,9 @@ footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
 #player .ttl{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #player .tl{direction:ltr;display:flex;gap:10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
 #seek{flex:1;accent-color:var(--acc);height:28px}
+#vol{direction:ltr;display:flex;align-items:center;gap:6px;margin-inline-start:8px}
+#vol svg{width:22px;height:22px;flex:none}
+#volR{width:96px;height:44px;margin:0;accent-color:var(--acc)}
 #player #rate,#player #autoP{width:auto;border-radius:10px;padding:0 10px}
 #player #autoP[aria-pressed=true]{background:var(--acc)}
 .btn.tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -143,6 +146,7 @@ footer{font-size:13px;color:var(--mute);padding:0 16px 30px}
     <button id="back" aria-label="15 שניות אחורה">‎-15</button>
     <button id="pp" aria-label="נגן"></button>
     <button id="fwd" aria-label="30 שניות קדימה">‎+30</button>
+    <div id="vol"><span id="volI" aria-hidden="true" style="display:grid"></span><input id="volR" type="range" min="0" max="100" value="100" aria-label="עוצמת קול"></div>
   </div>
   <div class="ttl" id="pTitle"></div>
   <div class="tl"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בפרק"><span id="tDur">0:00</span><button id="rate" aria-label="מהירות">1×</button><button id="autoP" aria-pressed="false" aria-label="ניגון ברצף">⟳ ברצף</button></div>
@@ -157,12 +161,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const okUrl=u=>typeof u==='string'&&u.startsWith('https://');
 const FEED='https://feeds.megaphone.fm/POLTD2316968013';
-const K={state:'karnaf-state',tok:'karnaf-token',cur:'karnaf-current',rate:'karnaf-rate',feed:'karnaf-feed',asc:'karnaf-asc',auto:'karnaf-auto'};
+const K={state:'karnaf-state',tok:'karnaf-token',cur:'karnaf-current',rate:'karnaf-rate',feed:'karnaf-feed',asc:'karnaf-asc',auto:'karnaf-auto',vol:'karnaf-volume'};
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const S=window.KarnafSync;
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
 const PAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+const SPK='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/>';
+const VOL_ON=SPK+'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const VOL_OFF=SPK+'<path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 let eps=[],byN=new Map(),filter='un',asc=ls.get(K.asc)==='1',auto=ls.get(K.auto)==='1',shown=60,prevL=null;
 let st=S.clean(JSON.parse(ls.get(K.state)||'null'));
@@ -304,6 +311,15 @@ const RATES=[1,1.25,1.5,1.75,2];
 function showRate(){$('rate').textContent=audio.playbackRate+'×'}
 $('rate').addEventListener('click',()=>{const r=RATES[(RATES.indexOf(audio.playbackRate)+1)%RATES.length];audio.playbackRate=r;ls.set(K.rate,String(r));showRate()});
 audio.addEventListener('ratechange',showRate);
+// Volume is kept per device. iPhones ignore it (only the side buttons work there), so the slider is hidden.
+function setVol(v){audio.volume=v/100;$('volR').value=v;$('volI').innerHTML=v>0?VOL_ON:VOL_OFF}
+$('volR').addEventListener('input',()=>{const v=+$('volR').value;setVol(v);if(v>0)ls.set(K.vol,String(v))}); // a mute is not kept: the next visit starts at the last audible volume
+{
+  const probe=new Audio();probe.volume=.5;
+  // iOS may report the new value and only revert it on the next tick.
+  setTimeout(()=>{$('vol').hidden=probe.volume!==.5},50);
+  const v=parseInt(ls.get(K.vol)??'100',10);setVol(v>=0&&v<=100?v:100);
+}
 if('mediaSession' in navigator){
   navigator.mediaSession.setActionHandler('seekbackward',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
   navigator.mediaSession.setActionHandler('seekforward',()=>{audio.currentTime+=30});
